@@ -2,11 +2,12 @@
 // hotbar, click the seed row) and full keyboard play (1–5 tools, arrows/WASD
 // to move the selection, Space to use the tool, Enter for the next day, H for
 // help, M to mute, Esc to pause). The canvas is scaled by CSS, so pointer
-// coordinates are mapped back into the 1280x480 logical field.
+// coordinates are mapped back into the 1280x720 logical field.
 // Clicking a bed also walks the gardener to it, so the can is always near
-// the bed being watered.
+// the bed being watered. The gardener stands below the clicked bed but never
+// walks into the bottom bar: her y is clamped at 640.
 
-import { bedRect, TOOLS } from './config.js';
+import { bedRect, FIELD, TOOLS } from './config.js';
 import { cropById, cropsForSeason } from './data.js';
 import { buySeeds, fillOrder, nextDay, say, useTool } from './state.js';
 import { resumeAudio, setHum, sfxBee, sfxCoin, sfxDay, sfxHarvest, sfxPlant, sfxWater } from './audio.js';
@@ -14,8 +15,8 @@ import { resumeAudio, setHum, sfxBee, sfxCoin, sfxDay, sfxHarvest, sfxPlant, sfx
 function toLogical(canvas, clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
   return {
-    x: ((clientX - rect.left) / rect.width) * 1280,
-    y: ((clientY - rect.top) / rect.height) * 480,
+    x: ((clientX - rect.left) / rect.width) * FIELD.width,
+    y: ((clientY - rect.top) / rect.height) * FIELD.height,
   };
 }
 
@@ -27,18 +28,32 @@ function bedAt(x, y) {
   return -1;
 }
 
+/**
+ * Walk the gardener to just below a bed. The 90 px drop clears the bed's
+ * plants (the gardener is ~77 px tall at 1.6x), and the 640 clamp keeps her
+ * feet out of the bottom bar, which starts at y 664 — for the bottom row
+ * there is no room below, so she stands in front of it instead.
+ */
+function walkToBed(state, index) {
+  const r = bedRect(index);
+  state.gardener.x = r.cx;
+  state.gardener.y = Math.min(640, r.y + r.h + 90);
+  state.gardener.face = r.cx >= 640 ? 1 : -1;
+}
+
 export function attachInput(canvas, state) {
   canvas.addEventListener('pointerdown', (event) => {
     resumeAudio();
     const p = toLogical(canvas, event.clientX, event.clientY);
     // Market orders panel: click an order row to sell from the basket.
-    if (p.x >= 10 && p.x <= 246 && p.y >= 100 && p.y <= 172) {
-      const row = Math.floor((p.y - 100) / 24);
+    // Rows sit at y 96/118/140 in the 720 layout.
+    if (p.x >= 10 && p.x <= 246 && p.y >= 85 && p.y <= 151) {
+      const row = Math.floor((p.y - 85) / 22);
       if (row >= 0 && row < 3 && fillOrder(state, row)) sfxCoin();
       return;
     }
-    // Tool hotbar.
-    if (p.y >= 434 && p.y <= 472) {
+    // Tool hotbar (y 674–712 in the 720 layout).
+    if (p.y >= 674 && p.y <= 712) {
       for (let i = 0; i < TOOLS.length; i += 1) {
         const x = 560 + i * 92;
         if (p.x >= x && p.x <= x + 84) {
@@ -48,8 +63,8 @@ export function attachInput(canvas, state) {
         }
       }
     }
-    // Seed row: click a seed name to plant that crop next.
-    if (p.y >= 428 && p.y <= 448 && p.x >= 78 && p.x <= 510) {
+    // Seed row: click a seed name or its icon to plant that crop next.
+    if (p.y >= 668 && p.y <= 696 && p.x >= 78 && p.x <= 510) {
       const held = Object.entries(state.seeds).filter(([, n]) => n > 0).slice(0, 6);
       const i = Math.floor((p.x - 78) / 72);
       if (held[i]) {
@@ -62,9 +77,7 @@ export function attachInput(canvas, state) {
     const bed = bedAt(p.x, p.y);
     if (bed >= 0) {
       state.selectedBed = bed;
-      const r = bedRect(bed);
-      state.gardener.x = r.cx;
-      state.gardener.y = r.y + r.h + 78;
+      walkToBed(state, bed);
       const before = state.harvested;
       const coinsBefore = state.coins;
       if (useTool(state, bed)) {
@@ -139,10 +152,7 @@ export function attachInput(canvas, state) {
 }
 
 function moveGardener(state) {
-  const r = bedRect(state.selectedBed);
-  state.gardener.x = r.cx;
-  state.gardener.y = r.y + r.h + 78;
-  state.gardener.face = r.cx >= 640 ? 1 : -1;
+  walkToBed(state, state.selectedBed);
 }
 
 function cycleCrop(state, dir) {

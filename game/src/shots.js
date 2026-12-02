@@ -3,6 +3,9 @@
 // runs: same beds, same HUD, same renderer, frozen at a good frame. Nothing
 // here is composited or borrowed; it is the game, staged by playing its own
 // rules forward from a seeded state. ?seed= picks the deterministic layout.
+// The staged gardener stands at y 630, below the bottom bed row (which ends
+// at y 584) and above the bottom bar (664–720); Bess flies in the taller sky
+// at y 120–135, clear of the beds that start at y 240.
 
 import { weatherFor } from './config.js';
 import { FESTIVALS, ordersFor } from './data.js';
@@ -50,24 +53,24 @@ const WINTER_BEDS = [
 const SHOTS = {
   spring: {
     season: 0, day: 3, coins: 48, harvested: 9, beeMood: 78,
-    beds: SPRING_BEDS, bee: { x: 880, y: 92, visiting: 7, pollen: 1 },
-    gardener: { x: 560, y: 398, watering: true },
+    beds: SPRING_BEDS, bee: { x: 880, y: 125, visiting: 7, pollen: 1 },
+    gardener: { x: 560, y: 630, watering: true },
     message: 'Spring morning — five growth stages in one garden.',
     seeds: { sunpetal: 4, moonradish: 3, rainlettuce: 4, starcarrot: 5, cloudbean: 2 },
     harvest: { moonradish: 2, rainlettuce: 3 },
   },
   summer: {
     season: 1, day: 5, coins: 126, harvested: 21, beeMood: 91,
-    beds: SUMMER_BEDS, bee: { x: 760, y: 100, visiting: 2, pollen: 1 },
-    gardener: { x: 700, y: 398, watering: true },
+    beds: SUMMER_BEDS, bee: { x: 700, y: 135, visiting: 2, pollen: 1 },
+    gardener: { x: 700, y: 630, watering: true },
     message: 'Golden hour — Bess pollinates a whole row at once.',
     seeds: { sunpetal: 3, ember: 2, honeymelon: 2, goldpumpkin: 1, lantern: 3 },
     harvest: { sunpetal: 4, ember: 3, honeymelon: 2 },
   },
   autumn: {
     season: 2, day: 6, coins: 214, harvested: 38, beeMood: 74,
-    beds: AUTUMN_BEDS, bee: { x: 940, y: 88, visiting: -1, pollen: 0 },
-    gardener: { x: 620, y: 398, watering: false },
+    beds: AUTUMN_BEDS, bee: { x: 940, y: 120, visiting: -1, pollen: 0 },
+    gardener: { x: 620, y: 630, watering: false },
     message: 'Rain on the beds — the Harvest Festival is 2 days away.',
     // The "2 days" here must match the calendar's `8 - day` (day 6 of 7:
     // one full day of gardening left, then the festival) — never edit one
@@ -77,8 +80,8 @@ const SHOTS = {
   },
   winter: {
     season: 3, day: 4, coins: 268, harvested: 52, beeMood: 66,
-    beds: WINTER_BEDS, bee: { x: 958, y: 102, visiting: -1, pollen: 0 },
-    gardener: { x: 480, y: 398, watering: false },
+    beds: WINTER_BEDS, bee: { x: 958, y: 130, visiting: -1, pollen: 0 },
+    gardener: { x: 480, y: 630, watering: false },
     message: 'Dusk frost — the cloches glow, and Bess keeps flying through the snow.',
     seeds: { frostberry: 3, snowpea: 4, starcarrot: 2 },
     harvest: { frostberry: 4, snowpea: 3, starcarrot: 2 },
@@ -136,11 +139,12 @@ export function stageShot(name) {
     const cloche = name === 'winter' && (i === 0 || i === 3 || i === 8);
     plantBed(state, i, spec[0], spec[1], spec[2], 72, cloche);
   });
-  // A few golden pollen motes around Bess when she is visiting a row.
+  // A few golden pollen motes around Bess when she is visiting a row, spread
+  // a little wider than the bee so the trail reads as a cloud, not a line.
   if (shot.bee.pollen > 0) {
     for (let i = 0; i < 14; i += 1) {
       state.particles.push({
-        x: shot.bee.x - 20 - i * 8, y: shot.bee.y + 24 + ((i * 37) % 30),
+        x: shot.bee.x - 20 - i * 8, y: shot.bee.y + 24 + ((i * 37) % 36),
         vx: 0, vy: 0, life: 10, age: 0, color: '#ffd23d', size: 2.5,
       });
     }

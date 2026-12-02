@@ -1,6 +1,8 @@
 // Willowlight Garden — the simulation: soil, growth, weather, the bee, the
 // market and the season clock. No drawing here, only rules, so the same state
 // can be played live, stepped by an autopilot, or frozen for a screenshot.
+// The field is 1280x720: the gardener starts below the tall bottom bed row
+// (y 630) and Bess drifts in the taller sky (y 80–190).
 
 import { bedRect, clamp, weatherFor } from './config.js';
 import { cropById, cropsForSeason, FESTIVALS, ordersFor, startingSeeds } from './data.js';
@@ -30,8 +32,8 @@ export function createState() {
     tool: 'water',
     selectedCrop: 'sunpetal',
     selectedBed: 7,
-    gardener: { x: 640, y: 398, face: 1, watering: false },
-    bee: { x: 980, y: 96, tx: 980, ty: 96, visiting: -1, pollen: 0 },
+    gardener: { x: 640, y: 630, face: 1, watering: false },
+    bee: { x: 980, y: 120, tx: 900, ty: 120, visiting: -1, pollen: 0 },
     particles: [],
     popups: [],
     message: 'Plant a seed, water it, harvest it. Bess the bee is watching.',
@@ -272,8 +274,9 @@ export function tick(state, dt) {
   const dy = bee.ty - bee.y;
   const dist = Math.hypot(dx, dy);
   if (dist < 12) {
+    // Bess wanders the sky band (y 80–190) and never drops into the beds.
     bee.tx = 700 + Math.random() * 420;
-    bee.ty = 70 + Math.random() * 90;
+    bee.ty = 80 + Math.random() * 110;
   } else {
     bee.x += (dx / dist) * 42 * dt;
     bee.y += (dy / dist) * 42 * dt;

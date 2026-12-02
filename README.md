@@ -47,7 +47,7 @@ how well you water and pollinates whole rows for you.
 ## Screenshots
 
 Four real renders of the game's own code, one per season, each exactly
-1280×480 (`?shot=spring | summer | autumn | winter` stages each frame from
+1280×720 (`?shot=spring | summer | autumn | winter` stages each frame from
 the live game):
 
 1. `01-spring.png` — Spring morning, five growth stages, Bess flying in.
@@ -75,7 +75,7 @@ byte-identical output.
 
 ```
 game/
-  index.html            — the page (canvas 1280x480, system fonts)
+  index.html            — the page (canvas 1280x720, system fonts)
   src/
     main.js             — boot, fixed-step loop, ?shot= staging
     config.js           — field, bed grid, season palettes, seeded RNG
@@ -89,7 +89,7 @@ game/
     shots.js            — the four seasonal screenshot states
 main.ts                 — pure-Node courier: copies + writes dossier.json
 vendor/makefun-game.ts  — kit library, unchanged
-screenshots/           — 4 PNG renders of the game (1280x480)
+screenshots/           — 4 PNG renders of the game (1280x720)
 ```
 
 ## License

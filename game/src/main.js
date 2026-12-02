@@ -1,4 +1,4 @@
-// Willowlight Garden — boot and frame loop. The canvas is a fixed 1280x480
+// Willowlight Garden — boot and frame loop. The canvas is a fixed 1280x720
 // logical field scaled to the window; the game runs on a fixed 60 Hz step so
 // play feels the same on any display. With ?shot=spring|summer|autumn|winter
 // the game stages that screenshot state and freezes time, so the frame is

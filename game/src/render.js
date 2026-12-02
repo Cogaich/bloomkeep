@@ -2,6 +2,8 @@
 // the gardener with her watering can, Bess the giant bee, particles and weather.
 // Painterly flat illustration: soft radial light, ink outlines, no gradients
 // pretending to be 3D. The warm light is the brightest thing in every frame.
+// The field is 1280x720, so the beds are tall (104 px) and the gardener and
+// the bee are drawn large — nothing in the frame should read as a speck.
 
 import { bedRect, clamp, SEASONS } from './config.js';
 import { cropById } from './data.js';
@@ -25,13 +27,14 @@ function ellipse(ctx, x, y, rx, ry) {
 
 export function drawGarden(ctx, state) {
   // HUD panels are drawn later, by hud.js; the garden keeps clear of the
-  // top bar (0–49) and the bottom bar (424–480) so nothing overlaps.
+  // top bar (0–49) and the bottom bar (664–720) so nothing overlaps.
   const S = SEASONS[state.season];
   const W = state.width;
   const H = state.height;
   // Sky: warm at the top in spring/summer/autumn, cool blue in winter, with
-  // the light source as a soft radial glow.
-  const sky = ctx.createLinearGradient(0, 0, 0, 300);
+  // the light source as a soft radial glow. The gradient runs to y 400 so the
+  // taller sky still blends instead of banding at the horizon.
+  const sky = ctx.createLinearGradient(0, 0, 0, 400);
   sky.addColorStop(0, S.skyTop);
   sky.addColorStop(0.55, S.skyMid);
   sky.addColorStop(1, S.skyBot);
@@ -40,32 +43,33 @@ export function drawGarden(ctx, state) {
   // Winter's warm light is a lantern glow at the left of the calendar panel,
   // so it stays visible instead of hiding behind the panel.
   const sunX = state.season === 3 ? 980 : 150;
-  const sunY = state.season === 3 ? 70 : 62;
-  const glow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 190);
+  const sunY = state.season === 3 ? 80 : 70;
+  const glow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 230);
   glow.addColorStop(0, S.lightCore);
   glow.addColorStop(0.35, S.light);
   glow.addColorStop(1, 'rgba(255, 190, 80, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = S.lightCore;
-  ellipse(ctx, sunX, sunY, 26, 26);
-  // Distant hills + a treeline, painterly flat shapes.
+  ellipse(ctx, sunX, sunY, 32, 32);
+  // Distant hills + a treeline, painterly flat shapes. The horizon sits just
+  // above the beds (which start at y 240), so the garden fills the frame.
   ctx.fillStyle = S.hillFar;
   ctx.beginPath();
-  ctx.moveTo(0, 128);
-  ctx.quadraticCurveTo(320, 84, 640, 122);
-  ctx.quadraticCurveTo(960, 156, 1280, 104);
-  ctx.lineTo(1280, 150);
-  ctx.lineTo(0, 150);
+  ctx.moveTo(0, 182);
+  ctx.quadraticCurveTo(320, 138, 640, 176);
+  ctx.quadraticCurveTo(960, 210, 1280, 158);
+  ctx.lineTo(1280, 208);
+  ctx.lineTo(0, 208);
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = S.hill;
   ctx.beginPath();
-  ctx.moveTo(0, 148);
-  ctx.quadraticCurveTo(420, 118, 820, 146);
-  ctx.quadraticCurveTo(1080, 162, 1280, 138);
-  ctx.lineTo(1280, 168);
-  ctx.lineTo(0, 168);
+  ctx.moveTo(0, 206);
+  ctx.quadraticCurveTo(420, 176, 820, 204);
+  ctx.quadraticCurveTo(1080, 220, 1280, 196);
+  ctx.lineTo(1280, 228);
+  ctx.lineTo(0, 228);
   ctx.closePath();
   ctx.fill();
   drawWillow(ctx, state, S);
@@ -79,33 +83,46 @@ export function drawGarden(ctx, state) {
 
 function drawWillow(ctx, state, S) {
   // The old willow stands just left of the calendar panel, so its trunk,
-  // drooping branches and the bee house stay visible: Bess lives here.
+  // drooping branches and the bee house stay visible: Bess lives here. It is
+  // taller and fuller than a sapling — a trunk from the beds up into the sky
+  // and seven drooping branches, so it reads as a tree, not a bamboo clump.
   const x = 1006;
   ctx.strokeStyle = '#5a3d24';
-  ctx.lineWidth = 13;
+  ctx.lineWidth = 15;
   ctx.beginPath();
-  ctx.moveTo(x, 168);
-  ctx.quadraticCurveTo(x - 18, 110, x - 6, 58);
+  ctx.moveTo(x, 238);
+  ctx.quadraticCurveTo(x - 22, 150, x - 8, 56);
   ctx.stroke();
-  ctx.strokeStyle = S.season === 3 ? '#7d9a6a' : '#4a8f3a';
+  ctx.strokeStyle = state.season === 3 ? '#7d9a6a' : '#4a8f3a';
   ctx.lineWidth = 5;
-  for (let i = 0; i < 5; i += 1) {
-    const bx = x - 14 - i * 9;
+  for (let i = 0; i < 7; i += 1) {
+    const bx = x - 20 - i * 10;
     ctx.beginPath();
-    ctx.moveTo(bx + 8, 62 + i * 4);
-    ctx.quadraticCurveTo(bx - 6, 96 + i * 6, bx + 2, 138 + i * 5);
+    ctx.moveTo(bx + 10, 60 + i * 5);
+    ctx.quadraticCurveTo(bx - 8, 120 + i * 8, bx + 2, 190 + i * 6);
     ctx.stroke();
   }
-  // The bee house: a small round hive hanging from a branch.
+  // The bee house: a skep hive with straw bands and an entrance hole, hanging
+  // from a branch — a hive, not a minus sign.
+  const hx = x - 40;
+  const hy = 118;
   ctx.fillStyle = '#d9a441';
   ctx.beginPath();
-  ctx.arc(x - 34, 96, 13, 0, Math.PI * 2);
+  ctx.arc(hx, hy, 17, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#8a5a1d';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(hx - 15, hy - 6);
+  ctx.lineTo(hx + 15, hy - 6);
+  ctx.moveTo(hx - 16, hy + 4);
+  ctx.lineTo(hx + 16, hy + 4);
   ctx.stroke();
   ctx.fillStyle = '#5a3d24';
-  ctx.fillRect(x - 40, 92, 12, 3);
+  ctx.beginPath();
+  ctx.arc(hx, hy + 11, 3, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawBeds(ctx, state, S) {
@@ -131,20 +148,22 @@ function drawBeds(ctx, state, S) {
       ctx.strokeStyle = 'rgba(0,0,0,0.35)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(r.x + 30, r.y + 14);
-      ctx.lineTo(r.x + 52, r.y + 30);
-      ctx.lineTo(r.x + 44, r.y + 48);
-      ctx.moveTo(r.x + 150, r.y + 10);
-      ctx.lineTo(r.x + 168, r.y + 34);
+      ctx.moveTo(r.x + 30, r.y + 18);
+      ctx.lineTo(r.x + 52, r.y + 40);
+      ctx.lineTo(r.x + 44, r.y + 64);
+      ctx.moveTo(r.x + 150, r.y + 14);
+      ctx.lineTo(r.x + 168, r.y + 44);
       ctx.stroke();
     }
     if (bed.fertility >= 70 && !bed.crop) {
       ctx.fillStyle = '#5da24a';
       for (const sx of [r.x + 24, r.x + 200]) {
-        ellipse(ctx, sx, r.y + r.h - 10, 5, 3);
+        ellipse(ctx, sx, r.y + r.h - 12, 6, 4);
       }
     }
     // Plants: three per bed, staggered, so a bed reads as a little crop row.
+    // Scale 1.6, so a mature plant fills the tall bed instead of rattling
+    // in it: stage 4 tops out near y + 31, clear of the READY label above.
     if (bed.crop) {
       const crop = cropById(bed.crop);
       const spots = [
@@ -152,24 +171,24 @@ function drawBeds(ctx, state, S) {
         { x: r.cx, y: r.y + r.h - 8 },
         { x: r.cx + 62, y: r.y + r.h - 12 },
       ];
-      for (const sp of spots) drawPlant(ctx, crop, bed.stage, sp.x, sp.y, 1.05, state.time);
+      for (const sp of spots) drawPlant(ctx, crop, bed.stage, sp.x, sp.y, 1.6, state.time);
       if (bed.stage >= 4) {
-        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.font = 'bold 16px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fff3c4';
         ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-        ctx.lineWidth = 3;
-        ctx.strokeText('READY', r.cx, r.y + 15);
-        ctx.fillText('READY', r.cx, r.y + 15);
+        ctx.lineWidth = 4;
+        ctx.strokeText('READY', r.cx, r.y + 22);
+        ctx.fillText('READY', r.cx, r.y + 22);
       }
       if (bed.wilt) {
-        ctx.font = 'bold 15px system-ui, sans-serif';
+        ctx.font = 'bold 18px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ff5a3c';
         ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-        ctx.lineWidth = 3;
-        ctx.strokeText('⚠ WILT', r.cx, r.y + 15);
-        ctx.fillText('⚠ WILT', r.cx, r.y + 15);
+        ctx.lineWidth = 4;
+        ctx.strokeText('⚠ WILT', r.cx, r.y + 24);
+        ctx.fillText('⚠ WILT', r.cx, r.y + 24);
       }
     }
     // Bell-cloche: a glass dome over the bed, glowing warm at dusk.
@@ -193,20 +212,21 @@ function drawBeds(ctx, state, S) {
       roundRect(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 14);
       ctx.stroke();
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      roundRect(ctx, r.x + 8, r.y + r.h - 12, 60, 7, 3);
+      roundRect(ctx, r.x + 8, r.y + r.h - 14, 70, 8, 4);
       ctx.fill();
       ctx.fillStyle = '#5ab3ff';
-      roundRect(ctx, r.x + 8, r.y + r.h - 12, 60 * (bed.moisture / 100), 7, 3);
+      roundRect(ctx, r.x + 8, r.y + r.h - 14, 70 * (bed.moisture / 100), 8, 4);
       ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      roundRect(ctx, r.x + 74, r.y + r.h - 12, 60, 7, 3);
+      roundRect(ctx, r.x + 84, r.y + r.h - 14, 70, 8, 4);
       ctx.fill();
       ctx.fillStyle = '#7cc46a';
-      roundRect(ctx, r.x + 74, r.y + r.h - 12, 60 * (bed.fertility / 100), 7, 3);
+      roundRect(ctx, r.x + 84, r.y + r.h - 14, 70 * (bed.fertility / 100), 8, 4);
       ctx.fill();
     }
   }
-  // Companion links: golden shimmer between friendly neighbours.
+  // Companion links: golden shimmer between friendly neighbours, drawn high
+  // in the bed so it clears the plant tops.
   ctx.strokeStyle = 'rgba(255, 210, 61, 0.85)';
   ctx.lineWidth = 2;
   ctx.setLineDash([6, 5]);
@@ -219,8 +239,8 @@ function drawBeds(ctx, state, S) {
       const a = bedRect(i);
       const b = bedRect(right);
       ctx.beginPath();
-      ctx.moveTo(a.cx + 40, a.cy - 18);
-      ctx.lineTo(b.cx - 40, b.cy - 18);
+      ctx.moveTo(a.cx + 40, a.cy - 30);
+      ctx.lineTo(b.cx - 40, b.cy - 30);
       ctx.stroke();
     }
   }
@@ -228,82 +248,99 @@ function drawBeds(ctx, state, S) {
 }
 
 function drawGardener(ctx, state) {
+  // The gardener is drawn 1.6x: at 720 the old ~48 px figure was a speck,
+  // and the watering can — a required prop — vanished at thumbnail size.
+  // Everything is drawn in a scaled frame around the gardener's feet, so the
+  // hat, apron, boots and can all grow together; the droplet arc is drawn
+  // afterwards in absolute space, from the scaled spout to the bed.
   const g = state.gardener;
+  const s = 1.6;
   const x = g.x;
   const y = g.y;
-  // Soft shadow, then a small gardener: straw hat, green apron, boots.
+  const canX = 16 * g.face;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
   ctx.fillStyle = 'rgba(0,0,0,0.2)';
-  ellipse(ctx, x, y + 2, 26, 7);
+  ellipse(ctx, 0, 2, 26, 7);
   ctx.fillStyle = '#8a5a2e';
-  ctx.fillRect(x - 7, y - 26, 14, 26);
+  ctx.fillRect(-7, -26, 14, 26);
   ctx.fillStyle = '#4a8f3a';
-  roundRect(ctx, x - 11, y - 24, 22, 24, 6);
+  roundRect(ctx, -11, -24, 22, 24, 6);
   ctx.fill();
   ctx.fillStyle = '#f2c9a0';
   ctx.beginPath();
-  ctx.arc(x, y - 30, 9, 0, Math.PI * 2);
+  ctx.arc(0, -30, 9, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#e8c85a';
   ctx.beginPath();
-  ctx.ellipse(x, y - 36, 16, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, -36, 16, 5, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#e8c85a';
   ctx.beginPath();
-  ctx.arc(x, y - 38, 8, Math.PI, 0);
+  ctx.arc(0, -38, 8, Math.PI, 0);
   ctx.fill();
   ctx.fillStyle = '#5a3d24';
-  ctx.fillRect(x - 12, y - 4, 8, 6);
-  ctx.fillRect(x + 4, y - 4, 8, 6);
+  ctx.fillRect(-12, -4, 8, 6);
+  ctx.fillRect(4, -4, 8, 6);
   // The watering can, always in hand: the required prop, unmistakable.
-  const canX = x + 16 * g.face;
   ctx.fillStyle = '#5ab3e8';
-  roundRect(ctx, canX - 9, y - 22, 20, 13, 4);
+  roundRect(ctx, canX - 9, -22, 20, 13, 4);
   ctx.fill();
   ctx.strokeStyle = '#2f7ab0';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(canX + 9, y - 18);
-  ctx.lineTo(canX + 20, y - 26);
+  ctx.moveTo(canX + 9, -18);
+  ctx.lineTo(canX + 20, -26);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(canX - 9, y - 18, 5, Math.PI * 0.5, Math.PI * 1.5);
+  ctx.arc(canX - 9, -18, 5, Math.PI * 0.5, Math.PI * 1.5);
   ctx.stroke();
+  ctx.restore();
   if (g.watering || state.tool === 'water') {
-    // Droplet arc from the spout toward the selected bed.
+    // Droplet arc from the spout toward the selected bed. The drops are
+    // drawn a touch larger than before so the watering reads at a glance.
     const bed = bedRect(state.selectedBed);
+    const spoutX = x + (canX + 20) * s;
+    const spoutY = y - 26 * s;
     const tx = bed.cx;
     const ty = bed.cy;
-    for (let i = 0; i < 7; i += 1) {
-      const t = i / 7;
-      const px = canX + 20 + (tx - canX - 20) * t;
-      const py = (y - 26) + (ty - (y - 26)) * t - Math.sin(t * Math.PI) * 26;
+    for (let i = 0; i < 8; i += 1) {
+      const t = i / 8;
+      const px = spoutX + (tx - spoutX) * t;
+      const py = spoutY + (ty - spoutY) * t - Math.sin(t * Math.PI) * 26;
       ctx.fillStyle = i % 2 ? '#7cc9ff' : '#bfe6ff';
       ctx.beginPath();
-      ctx.arc(px, py, 3.4 - t, 0, Math.PI * 2);
+      ctx.arc(px, py, 4 - t, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 }
 
 function drawBee(ctx, state) {
+  // Bess, the giant bumblebee: the oversized friendly silhouette in every
+  // shot. Drawn 1.3x at 720 so she stays the biggest thing in the sky.
   const bee = state.bee;
   const bob = Math.sin(state.time * 3) * 4;
+  const s = 1.3;
   const x = bee.x;
   const y = bee.y + bob;
-  // Bess, the giant bumblebee: the oversized friendly silhouette in every shot.
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
   ctx.fillStyle = 'rgba(0,0,0,0.14)';
-  ellipse(ctx, x, y + 34, 34, 8);
+  ellipse(ctx, 0, 34, 34, 8);
   const flap = Math.sin(state.time * 22) * 0.5;
   ctx.fillStyle = 'rgba(220, 235, 255, 0.85)';
   ctx.save();
-  ctx.translate(x - 6, y - 18);
+  ctx.translate(-6, -18);
   ctx.rotate(-0.5 - flap * 0.3);
   ctx.beginPath();
   ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   ctx.save();
-  ctx.translate(x + 8, y - 20);
+  ctx.translate(8, -20);
   ctx.rotate(0.4 + flap * 0.3);
   ctx.beginPath();
   ctx.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
@@ -311,39 +348,39 @@ function drawBee(ctx, state) {
   ctx.restore();
   ctx.fillStyle = '#ffcf3d';
   ctx.beginPath();
-  ctx.ellipse(x, y, 30, 22, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, 30, 22, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#3a2a18';
-  ctx.fillRect(x - 16, y - 20, 9, 40);
-  ctx.fillRect(x + 2, y - 21, 9, 42);
+  ctx.fillRect(-16, -20, 9, 40);
+  ctx.fillRect(2, -21, 9, 42);
   ctx.fillStyle = '#3a2a18';
   ctx.beginPath();
-  ctx.arc(x + 30, y - 4, 9, 0, Math.PI * 2);
+  ctx.arc(30, -4, 9, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(x + 33, y - 7, 3.4, 0, Math.PI * 2);
+  ctx.arc(33, -7, 3.4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#1a1a1a';
   ctx.beginPath();
-  ctx.arc(x + 34, y - 7, 1.8, 0, Math.PI * 2);
+  ctx.arc(34, -7, 1.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#3a2a18';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(x + 26, y - 12);
-  ctx.quadraticCurveTo(x + 34, y - 24, x + 40, y - 20);
+  ctx.moveTo(26, -12);
+  ctx.quadraticCurveTo(34, -24, 40, -20);
   ctx.stroke();
   ctx.fillStyle = '#3a2a18';
   ctx.beginPath();
-  ctx.arc(x + 40, y - 20, 3, 0, Math.PI * 2);
+  ctx.arc(40, -20, 3, 0, Math.PI * 2);
   ctx.fill();
   // Pollen trail while she visits a row.
   if (bee.pollen > 0) {
     ctx.fillStyle = 'rgba(255, 210, 61, 0.9)';
     for (let i = 0; i < 5; i += 1) {
       ctx.beginPath();
-      ctx.arc(x - 20 - i * 9, y + 16 + Math.sin(state.time * 4 + i) * 4, 2.6, 0, Math.PI * 2);
+      ctx.arc(-20 - i * 9, 16 + Math.sin(state.time * 4 + i) * 4, 2.6, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -352,10 +389,11 @@ function drawBee(ctx, state) {
   // A cream pill behind the name so it reads over soil and sky alike.
   ctx.fillStyle = 'rgba(255, 250, 238, 0.92)';
   ctx.beginPath();
-  ctx.roundRect(x - 24, y + 28, 48, 18, 9);
+  ctx.roundRect(-24, 28, 48, 18, 9);
   ctx.fill();
   ctx.fillStyle = '#3a2a18';
-  ctx.fillText('BESS', x, y + 41);
+  ctx.fillText('BESS', 0, 41);
+  ctx.restore();
 }
 
 function drawParticles(ctx, state) {
@@ -375,7 +413,7 @@ function drawWeather(ctx, state, S) {
     ctx.lineWidth = 1.6;
     for (let i = 0; i < 26; i += 1) {
       const rx = ((i * 97 + state.time * 260) % 1300) - 10;
-      const ry = ((i * 53 + state.time * 420) % 480);
+      const ry = ((i * 53 + state.time * 420) % 720);
       ctx.beginPath();
       ctx.moveTo(rx, ry);
       ctx.lineTo(rx - 7, ry + 16);
@@ -385,14 +423,14 @@ function drawWeather(ctx, state, S) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
     for (let i = 0; i < 22; i += 1) {
       const sx = ((i * 113 + state.time * 18) % 1300) - 10;
-      const sy = ((i * 71 + state.time * 34) % 480);
+      const sy = ((i * 71 + state.time * 34) % 720);
       ctx.beginPath();
       ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
   } else if (state.weather === 'heat') {
     ctx.fillStyle = 'rgba(255, 200, 90, 0.10)';
-    ctx.fillRect(0, 0, 1280, 480);
+    ctx.fillRect(0, 0, 1280, 720);
   }
   // Frost crystals on un-cloched beds in winter.
   if (state.season === 3) {

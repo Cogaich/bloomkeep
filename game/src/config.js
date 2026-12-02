@@ -1,21 +1,25 @@
 // Willowlight Garden — shared tuning: field size, bed grid, palettes, seeded RNG.
-// The playfield is a fixed 1280x480 logical area; the renderer scales it to the
+// The playfield is a fixed 1280x720 logical area; the renderer scales it to the
 // window, so no rule anywhere depends on the screen size. Every season has its
 // own sky, light and soil colours: the warm light is the brightest thing in
 // every shot, against a cool season sky.
 
-export const FIELD = { width: 1280, height: 480 };
+export const FIELD = { width: 1280, height: 720 };
 
-// Three rows of five beds. Rows further up the screen are drawn first, so the
-// gardener standing in front of the bottom row overlaps them naturally.
-// The top row starts at y 196 on purpose: the two HUD panels in the corners
-// end at y 160 (orders) and y 180 (calendar), so the first row, its READY
-// labels and any glass cloche on it stay fully uncovered — no panel ever
-// sits on top of a bed. The bottom row ends at y 382, leaving room for the
-// gardener + message line above the bottom bar. A cloche dome rises 26 px
-// past its bed's top edge, so row 0 domes peak at y 170, still clear of
-// the taller (calendar) panel.
-export const BEDS = { cols: 5, rows: 3, x0: 36, y0: 196, w: 228, h: 54, gapX: 14, gapY: 12 };
+// Three rows of five beds, tall enough that the plants read big: each bed is
+// 228 by 104, so a mature plant (drawn at scale 1.6) fills it instead of
+// rattling around in a shallow tray. Rows further up the screen are drawn
+// first, so the gardener standing in front of the bottom row overlaps them
+// naturally. The top row starts at y 240 on purpose: the two HUD panels in
+// the corners end at y 186 (orders) and y 198 (calendar), so the first row,
+// its READY labels and any glass cloche on it stay fully uncovered — no panel
+// ever sits on top of a bed. The bottom row ends at y 584, leaving room for
+// the gardener + message line above the bottom bar (664–720). A cloche dome
+// rises 26 px past its bed's top edge, so row 0 domes peak at y 214, still
+// clear of the taller (calendar) panel at y 198. The 16 px row gap keeps the
+// rows from touching even where a cloche dome casts its shadow.
+export const BEDS = { cols: 5, rows: 3, x0: 42, y0: 240, w: 228, h: 104, gapX: 14, gapY: 16 };
+// Grid spans x 42–1238 and y 240–584, centred with a 42 px margin each side.
 
 export function bedRect(index) {
   const col = index % BEDS.cols;
