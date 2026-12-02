@@ -4,6 +4,8 @@
 // pretending to be 3D. The warm light is the brightest thing in every frame.
 // The field is 1280x720, so the beds are tall (104 px) and the gardener and
 // the bee are drawn large — nothing in the frame should read as a speck.
+// v2: every bed carries a label — crop name + five stage dots on top, a
+// moisture bar along its bottom edge — so a bed's state reads at a glance.
 
 import { bedRect, clamp, SEASONS } from './config.js';
 import { cropById } from './data.js';
@@ -205,18 +207,57 @@ function drawBeds(ctx, state, S) {
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    // Selected bed: a warm outline + moisture/fertility mini-bars.
+    // Bed label (v2): the crop's short name + five stage dots across the
+    // top of the bed, and a moisture bar along its bottom edge. The name
+    // is 11px bold on purpose: at 12px the longest names ("Goldpumpkin",
+    // "Rainlettuce") would touch the centred READY text, so 11px keeps a
+    // clear gap. The name sits left and the dots right, both clear of the
+    // centred READY text (which spans the middle, y+9..y+22) and of the
+    // plant tops (stage 4 tops out near y+26). The label is drawn after
+    // the cloche so it stays crisp through the glass. Empty beds get no
+    // name or dots — only the moisture bar, since damp soil is a property
+    // of the bed, not the crop.
+    if (bed.crop) {
+      const crop = cropById(bed.crop);
+      const label = crop.name.split(' ')[0];
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff3c4';
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 3;
+      ctx.strokeText(label, r.x + 8, r.y + 14);
+      ctx.fillText(label, r.x + 8, r.y + 14);
+      // Dots are 5 px when filled so the row still reads as five separate
+      // marks at thumbnail size; 10 px pitch keeps them from touching.
+      for (let d = 0; d < 5; d += 1) {
+        const dx = r.x + r.w - 10 - (4 - d) * 10;
+        const filled = d < bed.stage + 1;
+        ctx.fillStyle = filled ? '#ffd23d' : 'rgba(0,0,0,0.30)';
+        ctx.beginPath();
+        ctx.arc(dx, r.y + 10, filled ? 5 : 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    // Moisture bar: a thin line at the bed's bottom edge, below the soil
+    // line, so it never covers a plant base. Blue when damp, orange when
+    // the bed is drying out.
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    roundRect(ctx, r.x + 8, r.y + r.h - 6, r.w - 16, 4, 2);
+    ctx.fill();
+    ctx.fillStyle = bed.moisture < 25 ? '#ff8a5c' : '#5ab3ff';
+    roundRect(ctx, r.x + 8, r.y + r.h - 6, (r.w - 16) * (bed.moisture / 100), 4, 2);
+    ctx.fill();
+    // Selected bed: a warm outline + the fertility mini-bar. Moisture is
+    // already shown by every bed's own bottom bar (v2), so the selected
+    // bed no longer needs a second moisture bar.
     if (i === state.selectedBed) {
       ctx.strokeStyle = '#ffd23d';
       ctx.lineWidth = 3;
       roundRect(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 14);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      roundRect(ctx, r.x + 8, r.y + r.h - 14, 70, 8, 4);
-      ctx.fill();
-      ctx.fillStyle = '#5ab3ff';
-      roundRect(ctx, r.x + 8, r.y + r.h - 14, 70 * (bed.moisture / 100), 8, 4);
-      ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       roundRect(ctx, r.x + 84, r.y + r.h - 14, 70, 8, 4);
       ctx.fill();

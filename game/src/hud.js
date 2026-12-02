@@ -1,7 +1,9 @@
 // Willowlight Garden — the poster HUD: top bar, season calendar, market orders,
-// seed + harvest inventory, tool hotbar and the one-line hook. Everything the
-// judge needs to read is big, labelled and at the frame edges; the garden stays
-// visible in the middle. Text is kept at 12px or larger at 1280x720.
+// seed + harvest inventory, tool hotbar and the 28-day year strip. Everything
+// the judge needs to read is big, labelled and at the frame edges; the garden
+// stays visible in the middle. Text is kept at 12px or larger at 1280x720.
+// v2: the top-bar slogan is gone — its space now shows year progress (four
+// season groups of seven days), and every bed carries a label (render.js).
 // The corner panels are kept SHORT on purpose: orders ends at y 186 and the
 // calendar at y 198, so neither ever covers the top row of beds (which starts
 // at y 240) or any READY label or cloche dome on it — a cloche dome on row 0
@@ -53,9 +55,47 @@ function drawTopBar(ctx, state) {
   ctx.fillStyle = '#fff3c4';
   ctx.font = 'bold 22px Georgia, serif';
   ctx.fillText('WILLOWLIGHT GARDEN', 14, 31);
-  ctx.font = 'italic 15px Georgia, serif';
+  // Year strip (v2): the slogan is gone — this space now shows the 28-day
+  // year as four season groups of seven, so year progress reads at a
+  // glance. Past days in their season colour, today gold with a white
+  // outline, future days dim but still visible as a row (0.30 alpha, so
+  // the full 28 still reads as a strip rather than a gap). "Day X/28"
+  // labels it; the season calendar panel (right) still carries the
+  // festival countdown. Position is measured, not guessed: the title
+  // "WILLOWLIGHT GARDEN" is 272 px wide (ends x=286), so the label starts
+  // at x=294; the label is at most 63 px ("Day 12/28"), so the strip
+  // starts at x=365. Segments are 4 px wide on a 5 px pitch (148 px
+  // total, ends x=513) so the centred season text (starts ~x=544) stays
+  // clear by 31 px.
+  const yearDay = state.season * 7 + state.day; // 1..28
   ctx.fillStyle = '#e8d9a8';
-  ctx.fillText('Four seasons. One garden.', 322, 30);
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.fillText(`Day ${yearDay}/28`, 294, 30);
+  let sx = 365;
+  for (let i = 0; i < 28; i += 1) {
+    const sIdx = Math.floor(i / 7);
+    const isToday = i === yearDay - 1;
+    const isPast = i < yearDay - 1;
+    ctx.beginPath();
+    ctx.roundRect(sx, 14, 4, 16, 2);
+    if (isToday) {
+      ctx.fillStyle = '#ffd23d';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (isPast) {
+      ctx.fillStyle = SEASONS[sIdx].accent;
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(255,250,238,0.30)';
+      ctx.fill();
+    }
+    sx += 5;
+    // A wider 3 px gap between season groups, so the four seasons read
+    // as four groups of seven instead of one long bar.
+    if (i % 7 === 6 && i < 27) sx += 3;
+  }
   // Season + day + weather, centre.
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
